@@ -1,5 +1,5 @@
 ﻿const C = window.CONFIG;
-const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
+const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false } });
 const $ = id => document.getElementById(id);
 const fields = ["welcome", "question", "speech", "finalText"];
 let d;
@@ -91,8 +91,9 @@ $("new-link").onclick = async () => {
 
 
 
-sb.auth.getSession().then(({ data }) => data.session && open());
+addEventListener("pageshow", e => e.persisted && location.reload());
 
 $("logout").onclick = async () => { await sb.auth.signOut(); location.replace("index.html"); };
+
 
 

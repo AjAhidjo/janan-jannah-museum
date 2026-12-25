@@ -18,8 +18,8 @@
 <body>
 <section id="signin">
   <h2>Admin login</h2>
-  <input id="email" type="email">
-  <input id="password" type="password" placeholder="Password">
+  <input id="email" type="email" autocomplete="off">
+  <input id="password" type="password" placeholder="Password" autocomplete="new-password">
   <button class="btn" id="signin-btn">Sign in</button>
 </section>
 <div id="panel" class="hidden">
@@ -43,9 +43,10 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>
+
 
 
 
