@@ -62,7 +62,7 @@ $("save").onclick = async () => {
 };
 
 async function listLinks() {
-  const rows = check(await sb.from("links").select("*").order("created_at", { ascending: false }).limit(5));
+  const rows = check(await sb.from("links").select("*").order("created_at", { ascending: false }).limit(1));
   $("links").innerHTML = "";
   rows.forEach(l => {
     const url = new URL("index.html?key=" + l.token, location.href).href;
@@ -85,7 +85,7 @@ async function listLinks() {
 }
 
 $("new-link").onclick = async () => {
-  check(await sb.from("links").insert({ token: crypto.randomUUID() }));
+  check(await sb.from("links").update({ stopped: true }).eq("stopped", false)); check(await sb.from("links").insert({ token: crypto.randomUUID() }));
   listLinks();
 };
 
@@ -94,4 +94,5 @@ $("new-link").onclick = async () => {
 sb.auth.getSession().then(({ data }) => data.session && open());
 
 $("logout").onclick = async () => { await sb.auth.signOut(); location.replace("index.html"); };
+
 
