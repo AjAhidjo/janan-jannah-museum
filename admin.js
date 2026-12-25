@@ -1,4 +1,4 @@
-const C = window.CONFIG;
+﻿const C = window.CONFIG;
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
 const $ = id => document.getElementById(id);
 const fields = ["welcome", "question", "speech", "finalText"];
@@ -89,9 +89,9 @@ $("new-link").onclick = async () => {
   listLinks();
 };
 
-$("change").onclick = async () => {
-  check(await sb.auth.updateUser({ password: $("new-password").value }));
-  alert("Password changed");
-};
+
 
 sb.auth.getSession().then(({ data }) => data.session && open());
+
+$("logout").onclick = async () => { await sb.auth.signOut(); location.replace("index.html"); };
+
