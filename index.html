@@ -1,0 +1,76 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Janan and Jannah Museum</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Hidden admin entrance: double-click or double-tap -->
+  <button id="secret" aria-label="Admin">✦</button>
+
+  <section id="login-screen" class="screen">
+    <h1>Our Museum</h1>
+    <button id="login-btn" class="btn">Login</button>
+  </section>
+
+  <section id="welcome-screen" class="screen hidden">
+    <h1 id="welcome-text">Welcome to Janan and Jannah Museum</h1>
+    <button id="enter-btn" class="btn">Enter</button>
+  </section>
+
+  <section id="expired-screen" class="screen hidden">
+    <h1>This invitation has expired 💌</h1>
+    <p>Ask Ahidjo for a new one.</p>
+  </section>
+
+  <main id="museum" class="hidden">
+    <div id="scene"></div>
+    <div id="bubble" class="hidden"></div>
+
+    <nav id="controls">
+      <button id="prev-btn" class="btn" aria-label="Previous">‹</button>
+      <button id="next-btn" class="btn" aria-label="Next">›</button>
+    </nav>
+
+    <div id="viewer" class="overlay hidden">
+      <img id="viewer-img" alt="Our memory">
+      <p id="viewer-caption"></p>
+      <button id="close-viewer" class="btn">Close</button>
+    </div>
+
+    <div id="proposal" class="overlay hidden">
+      <h2 id="question">Will you marry me? 🥹❤️</h2>
+      <div>
+        <button id="yes-btn" class="btn">Yes</button>
+        <button id="no-btn" class="btn light">No</button>
+      </div>
+    </div>
+
+    <div id="final" class="overlay hidden">
+      <h2 id="final-text">Forever starts now ❤️</h2>
+      <button id="replay-btn" class="btn">Replay</button>
+    </div>
+  </main>
+
+  <audio id="music" loop></audio>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.0/lib/three-vrm.module.min.js"
+    }
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script type="module" src="start.js"></script>
+</body>
+</html>
+
+
+

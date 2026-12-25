@@ -1,0 +1,54 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html,body{overflow:auto;height:auto}
+  body{padding:20px;max-width:600px;margin:auto}
+  input,textarea{width:100%;padding:10px;margin:6px 0 14px;font:inherit}
+  img{max-width:120px;display:block}
+  .btn{margin:6px 0}
+  section{margin-bottom:28px}
+</style>
+</head>
+<body>
+<section id="signin">
+  <h2>Admin login</h2>
+  <input id="email" type="email">
+  <input id="password" type="password" placeholder="Password">
+  <button class="btn" id="signin-btn">Sign in</button>
+</section>
+<div id="panel" class="hidden">
+  <section>
+    <h2>Texts</h2>
+    Welcome <input id="welcome">
+    Question <input id="question">
+    His speech <input id="speech">
+    Final text <input id="finalText">
+    TV messages (one per line) <textarea id="messages" rows="5"></textarea>
+    <h2>Pictures (1-4 hers, 5-8 yours)</h2>
+    <div id="photos"></div>
+    Music (MP3 under 3 MB) <input id="music" type="file" accept="audio/*">
+    <button class="btn" id="save">Save everything</button>
+  </section>
+  <section>
+    <h2>Links</h2>
+    <button class="btn" id="new-link">Create new link</button>
+    <div id="links"></div>
+  </section>
+  <section>
+    <h2>Change password</h2>
+    <input id="new-password" type="password" placeholder="New password">
+    <button class="btn" id="change">Change</button>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
+
