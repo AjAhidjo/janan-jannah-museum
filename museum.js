@@ -156,12 +156,12 @@ scene.add(him.group, her.group);
 
 // buttons
 const css = document.createElement("style");
-css.textContent = `#controls{justify-content:center;gap:10px}#controls .btn{user-select:none;-webkit-user-select:none;touch-action:none;padding:10px 22px;font-size:1.4rem}
+css.textContent = `#controls{justify-content:center;gap:10px}#controls .btn{user-select:none;-webkit-user-select:none;touch-action:none;padding:10px 0;width:52px;font-size:1.3rem}
 #tv-bar{position:fixed;left:0;right:0;bottom:calc(90px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:10px}`;
 document.head.appendChild(css);
 const held = {};
 $("controls").innerHTML = "";
-[["◀", "ArrowLeft"], ["▲", "ArrowUp"], ["▼", "ArrowDown"], ["▶", "ArrowRight"]].forEach(([label, key]) => {
+[["⟲", "q"], ["◀", "ArrowLeft"], ["▲", "ArrowUp"], ["▼", "ArrowDown"], ["▶", "ArrowRight"], ["⟳", "e"]].forEach(([label, key]) => {
   const b = document.createElement("button");
   b.className = "btn";
   b.textContent = label;
@@ -185,6 +185,8 @@ bar.appendChild(sitBtn);
 let seated = false, stood = false, side = -1, sitting = 0;
 function sitDown() {
   seated = true;
+  yaw = side < 0 ? 0 : Math.PI;
+  pitch = 0;
   goal = null;
   Object.keys(held).forEach(k => (held[k] = false));
 }
@@ -216,22 +218,43 @@ $("enter-btn").onclick = () => {
 let down = null;
 const ray = new THREE.Raycaster();
 const el = renderer.domElement;
+let zoom = 1, pinch = 0;
+const fingers = new Map();
+const setZoom = z => {
+  zoom = THREE.MathUtils.clamp(z, 0.45, 1.35);
+  camera.zoom = 1 / zoom;
+  camera.updateProjectionMatrix();
+};
+el.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom + e.deltaY * 0.001); }, { passive: false });
 el.onpointerdown = e => {
-  down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+  fingers.set(e.pointerId, e);
   el.setPointerCapture(e.pointerId);
+  pinch = 0;
+  if (fingers.size > 1) { if (down) down.moved = true; return; }
+  down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
 };
 el.onpointermove = e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, e);
+  if (fingers.size > 1) {
+    const [p, q] = [...fingers.values()];
+    const gap = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY);
+    if (pinch && gap) setZoom(zoom * pinch / gap);
+    pinch = gap;
+    return;
+  }
   if (!down) return;
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
   if (down.moved) {
-    yaw += (e.clientX - down.lx) * 0.006;
+    yaw += (e.clientX - down.lx) * 0.009;
     pitch = THREE.MathUtils.clamp(pitch + (e.clientY - down.ly) * 0.006, -0.8, 1.2);
   }
   down.lx = e.clientX;
   down.ly = e.clientY;
 };
-el.onpointercancel = () => (down = null);
+el.onpointercancel = e => { fingers.delete(e.pointerId); down = null; };
 el.onpointerup = e => {
+  fingers.delete(e.pointerId);
   const tap = down && !down.moved;
   down = null;
   if (!tap) return;
@@ -312,6 +335,8 @@ renderer.setAnimationLoop(() => {
   const open = !$("museum").classList.contains("hidden") && $("viewer").classList.contains("hidden");
 
   if (stage === "walk" && open) {
+    if (held.q) yaw += 1.8 * dt;
+    if (held.e) yaw -= 1.8 * dt;
     const way = (held.ArrowUp ? 1 : 0) - (held.ArrowDown ? 1 : 0);
     const across = (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0);
     if (seated && (way || across || goal)) standUp();
@@ -391,8 +416,10 @@ renderer.setAnimationLoop(() => {
   sitBtn.textContent = seated ? "Stand up" : "Sit";
   const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
   if (stage === "walk" && seated) {
-    wantPos.set(0, 2.2, side * (camera.aspect < 1 ? 0 : 1.4));
-    wantLook.set(0, 1.4, side * 8);
+    const back = camera.aspect < 1 ? 4.5 : 3.2;
+    const sx = Math.sin(yaw), cz = Math.cos(yaw);
+    wantPos.set(clamp(sx * back), 2.2 + pitch, clamp(side * 4.5 + cz * back));
+    wantLook.set(-sx * 3.5, 1.4, side * 4.5 - cz * 3.5);
   } else if (stage === "walk") {
     const back = 3.8;
     wantPos.set(clamp(me.x + Math.sin(yaw) * back), 2.5 + pitch, clamp(me.z + Math.cos(yaw) * back));
