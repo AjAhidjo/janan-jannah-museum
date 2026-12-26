@@ -24,9 +24,9 @@ export function makePerson(type) {
   const him = type === "him";
   const skin = "#ffe0d0";
   const hair = him ? "#1c1512" : "#241714";
-  const top = "#fbfaf7";
-  const pants = him ? "#202026" : "#e9dfcc";
-  const shoe = him ? "#17171b" : "#ffffff";
+  const top = him ? "#1f3b3a" : "#a3262f";
+  const pants = "#1d1f2b";
+  const shoe = "#2a1c18";
   const group = new THREE.Group();
   const hips = pivot(group, 0, 0.88);
 
@@ -47,7 +47,7 @@ export function makePerson(type) {
 
   if (him) {
     // red vest, open in a V at the front
-    const vest = add(hips, body([[0.158, 0], [0.152, 0.12], [0.19, 0.38], [0.178, 0.5], [0.09, 0.56]]), "#a3262f");
+    const vest = add(hips, body([[0.158, 0], [0.152, 0.12], [0.19, 0.38], [0.178, 0.5], [0.09, 0.56]]), "#15161c");
     vest.scale.z = 0.75;
     const v = new THREE.Shape();
     v.moveTo(-0.07, 0.56); v.lineTo(0.07, 0.56); v.lineTo(0, 0.3);

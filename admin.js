@@ -97,3 +97,23 @@ $("logout").onclick = async () => { await sb.auth.signOut(); location.replace("i
 
 
 
+
+$("videos").onchange = async () => {
+  const files = [...$("videos").files];
+  if (files.some(f => f.size > 50e6)) return alert("Each video must be under 50 MB");
+  $("save").disabled = true;
+  $("save").textContent = "Uploading videos...";
+  try {
+    const urls = [];
+    for (const [i, f] of files.entries()) {
+      const name = crypto.randomUUID() + "-" + i + "." + f.name.split(".").pop();
+      check(await sb.storage.from("videos").upload(name, f, { contentType: f.type }));
+      urls.push(sb.storage.from("videos").getPublicUrl(name).data.publicUrl);
+    }
+    d.videos = urls;
+    alert("Videos uploaded. Now press Save everything.");
+  } finally {
+    $("save").disabled = false;
+    $("save").textContent = "Save everything";
+  }
+};
