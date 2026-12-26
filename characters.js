@@ -95,7 +95,7 @@ export function makePerson(type) {
   const ring = add(arms[1], new THREE.TorusGeometry(0.028, 0.008, 12, 24), "#ffd45a", 0, -0.62);
   ring.visible = false;
 
-  function update(t, walking, k) {
+  function update(t, walking, k, sit = 0) {
     const s = walking ? Math.sin(t * 7) * 0.45 : 0;
     const kneel = him ? k : 0;
     legs[0].thigh.rotation.x = s * (1 - kneel) - Math.PI / 2 * kneel;
@@ -106,6 +106,14 @@ export function makePerson(type) {
     arms[0].rotation.x = -s * 0.7;
     arms[1].rotation.x = s * 0.7 * (1 - kneel) - 1.4 * kneel;
     head.rotation.z = Math.sin(t * 1.2) * 0.02;
+    if (sit > 0.01) {
+      legs.forEach(l => {
+        l.thigh.rotation.x = -Math.PI / 2 * sit;
+        l.knee.rotation.x = Math.PI / 2 * sit;
+      });
+      hips.position.y = 0.88 - 0.36 * sit;
+      arms.forEach(a => (a.rotation.x = -0.55 * sit));
+    }
     ring.visible = kneel > 0.8;
     // she raises her hands in surprise
     if (!him && k > 0.8) arms.forEach(a => (a.rotation.x = -1.6));

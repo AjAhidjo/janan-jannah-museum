@@ -144,8 +144,8 @@ const toggleVideo = () => videos.length && (video.paused ? video.play().catch(()
 
 // benches in front of each TV
 [-4.5, 4.5].forEach(z => {
-  mesh(scene, new THREE.BoxGeometry(2.2, 0.12, 0.6), std("#b99a73", 0.6), 0, 0.5, z).castShadow = true;
-  [-0.9, 0.9].forEach(x => mesh(scene, new THREE.BoxGeometry(0.1, 0.45, 0.5), std("#222222"), x, 0.23, z));
+  mesh(scene, new THREE.BoxGeometry(2.2, 0.12, 0.6), std("#b99a73", 0.6), 0, 0.33, z).castShadow = true;
+  [-0.9, 0.9].forEach(x => mesh(scene, new THREE.BoxGeometry(0.1, 0.28, 0.5), std("#222222"), x, 0.14, z));
 });
 
 const him = makePerson("him");
@@ -179,6 +179,21 @@ bar.id = "tv-bar";
 bar.innerHTML = '<button class="btn light hidden"></button><button class="btn light hidden">Next video</button>';
 $("museum").insertBefore(bar, $("viewer"));
 const [playBtn, nextBtn] = bar.children;
+const sitBtn = document.createElement("button");
+sitBtn.className = "btn light hidden";
+bar.appendChild(sitBtn);
+let seated = false, stood = false, side = -1, sitting = 0;
+function sitDown() {
+  seated = true;
+  goal = null;
+  Object.keys(held).forEach(k => (held[k] = false));
+}
+function standUp() {
+  seated = false;
+  stood = true;
+  [him, her].forEach(p => (p.group.position.z = side * 3.6));
+}
+sitBtn.onclick = () => (seated ? standUp() : sitDown());
 
 let paused = false, near = "", time = 0, msg = -1, stage = "walk", stageTime = 0, goal = null, yaw = 0, pitch = 0;
 playBtn.onclick = () => (near === "video" ? toggleVideo() : (paused = !paused));
@@ -261,13 +276,25 @@ function turn(group, angle, amount) {
   group.rotation.y += diff * Math.min(1, amount);
 }
 // move a person towards a point, returns true while walking
-function walk(p, x, z, dt, speed) {
+const blocked = (x, z) => Math.abs(x) < 1.5 && Math.abs(Math.abs(z) - 4.5) < 0.65;
+function walk(p, x, z, dt, speed, solid = true) {
   const dx = x - p.group.position.x, dz = z - p.group.position.z;
   const dist = Math.hypot(dx, dz);
   if (dist < 0.08) return false;
   const step = Math.min(dist, speed * dt);
-  p.group.position.x += dx / dist * step;
-  p.group.position.z += dz / dist * step;
+  const pos = p.group.position;
+  let nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
+  if (solid && blocked(nx, nz)) {
+    if (!blocked(nx, pos.z) && Math.abs(dx) > 0.3) nz = pos.z;
+    else {
+      // go round the end of the bench
+      nx = pos.x + (pos.x < 0 ? -step : step);
+      nz = pos.z;
+      if (blocked(nx, nz)) return false;
+    }
+  }
+  pos.x = nx;
+  pos.z = nz;
   turn(p.group, Math.atan2(dx, dz), dt * 10);
   return true;
 }
@@ -285,21 +312,35 @@ renderer.setAnimationLoop(() => {
   const open = !$("museum").classList.contains("hidden") && $("viewer").classList.contains("hidden");
 
   if (stage === "walk" && open) {
-    if (held.ArrowLeft) yaw += 2 * dt;
-    if (held.ArrowRight) yaw -= 2 * dt;
     const way = (held.ArrowUp ? 1 : 0) - (held.ArrowDown ? 1 : 0);
-    if (way) {
-      goal = null;
-      walking = walk(him, clamp(me.x - Math.sin(yaw) * way), clamp(me.z - Math.cos(yaw) * way), dt, 2.6);
-    } else if (goal) {
-      walking = walk(him, clamp(goal.x), clamp(goal.z), dt, 2.6);
-      if (!walking) goal = null;
+    const across = (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0);
+    if (seated && (way || across || goal)) standUp();
+    if (seated) {
+      walking = walk(him, -0.5, side * 4.55, dt, 2.2, false);
+      herWalking = walk(her, 0.5, side * 4.55, dt, 2.2, false);
+      const face = side < 0 ? Math.PI : 0;
+      if (!walking) turn(him.group, face, dt * 8);
+      if (!herWalking) turn(her.group, face, dt * 8);
+    } else {
+      if (way || across) {
+        goal = null;
+        const dx = -Math.sin(yaw) * way + Math.cos(yaw) * across;
+        const dz = -Math.cos(yaw) * way - Math.sin(yaw) * across;
+        walking = walk(him, clamp(me.x + dx), clamp(me.z + dz), dt, 2.6);
+      } else if (goal) {
+        walking = walk(him, clamp(goal.x), clamp(goal.z), dt, 2.6);
+        if (!walking) goal = null;
+      }
+      // she walks beside him
+      herWalking = walk(her, clamp(me.x + Math.cos(yaw)), clamp(me.z - Math.sin(yaw)), dt, 2.9);
     }
-    // she walks beside him
-    herWalking = walk(her, clamp(me.x + Math.cos(yaw)), clamp(me.z - Math.sin(yaw)), dt, 2.9);
 
     near = Math.abs(me.x) < 3.5 && me.z < -3 ? "messages" : Math.abs(me.x) < 3.5 && me.z > 3 ? "video" : "";
-    if (near === "messages" && !paused && messages.length) {
+    const zone = !!near && Math.abs(me.x) < 2.6;
+    if (!near) stood = false;
+    else side = me.z < 0 ? -1 : 1;
+    if (zone && !seated && !stood) sitDown();
+    if (near === "messages" && seated && !walking && !paused && messages.length) {
       time += dt;
       const n = Math.floor(time / 3);
       if (n >= messages.length) stage = "move";
@@ -310,13 +351,15 @@ renderer.setAnimationLoop(() => {
 
   if (stage === "move") {
     write(tv, C.question);
+    if (seated) [him, her].forEach(p => (p.group.position.z = -5));
+    seated = false;
     near = "";
     goal = null;
     stage = "go";
   }
   if (stage === "go") {
-    walking = walk(him, -0.7, -5.6, dt, 2.2);
-    herWalking = walk(her, 0.7, -5.6, dt, 2.2);
+    walking = walk(him, -0.7, -5.6, dt, 2.2, false);
+    herWalking = walk(her, 0.7, -5.6, dt, 2.2, false);
     if (!walking && !herWalking) stage = "kneel";
   }
   if (stage === "kneel" || stage === "yes") {
@@ -334,7 +377,7 @@ renderer.setAnimationLoop(() => {
   if (stage === "walk") {
     const p = new THREE.Vector3();
     const close = frames.find(f => f.getWorldPosition(p) && Math.hypot(p.x - me.x, p.z - me.z) < 2.6);
-    show("bubble", !!close);
+    show("bubble", !!close && !seated);
     if (close) $("bubble").textContent = close.userData.caption;
   }
 
@@ -344,8 +387,13 @@ renderer.setAnimationLoop(() => {
   nextBtn.classList.toggle("hidden", !(near === "video" && videos.length > 1));
 
   // camera follows from behind and stays inside the room
+  sitBtn.classList.toggle("hidden", !(stage === "walk" && near));
+  sitBtn.textContent = seated ? "Stand up" : "Sit";
   const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
-  if (stage === "walk") {
+  if (stage === "walk" && seated) {
+    wantPos.set(0, 2.2, side * (camera.aspect < 1 ? 0 : 1.4));
+    wantLook.set(0, 1.4, side * 8);
+  } else if (stage === "walk") {
     const back = 3.8;
     wantPos.set(clamp(me.x + Math.sin(yaw) * back), 2.5 + pitch, clamp(me.z + Math.cos(yaw) * back));
     wantLook.set(me.x - Math.sin(yaw) * 1.5, 1.4, me.z - Math.cos(yaw) * 1.5);
@@ -359,7 +407,9 @@ renderer.setAnimationLoop(() => {
   camera.lookAt(camLook);
 
   kneel += ((stage === "kneel" || stage === "yes" ? 1 : 0) - kneel) * ease * 0.6;
-  him.update(t, walking, kneel);
-  her.update(t, herWalking, kneel);
+  sitting += ((seated && !walking && !herWalking ? 1 : 0) - sitting) * ease;
+  if (!seated) sitting = 0;
+  him.update(t, walking, kneel, sitting);
+  her.update(t, herWalking, kneel, sitting);
   renderer.render(scene, camera);
 });
